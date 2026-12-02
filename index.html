@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Volleyball Lineup Lab</title>
+  <meta name="description" content="Track volleyball player stats, build the best lineup, and plan rotations, serve receive and defense.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏐</text></svg>">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="app no-print">
+    <div class="brand">
+      <span class="logo">🏐</span>
+      <div>
+        <h1>Volleyball Lineup Lab</h1>
+        <small>Stats → best lineup → rotations, serve receive &amp; defense</small>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="Sections">
+      <button class="tab-btn" data-tab="roster">1 · Roster &amp; Stats</button>
+      <button class="tab-btn" data-tab="tracker">2 · Live Stat Tracker</button>
+      <button class="tab-btn" data-tab="lineup">3 · Lineup Builder</button>
+      <button class="tab-btn" data-tab="rotations">4 · Rotations</button>
+      <button class="tab-btn" data-tab="guide">Coaching Guide</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="tab-roster" class="tab-panel" hidden></section>
+    <section id="tab-tracker" class="tab-panel" hidden></section>
+    <section id="tab-lineup" class="tab-panel" hidden></section>
+    <section id="tab-rotations" class="tab-panel" hidden></section>
+
+    <section id="tab-guide" class="tab-panel" hidden>
+      <div class="card">
+        <h2>Quick start</h2>
+        <ol class="steps">
+          <li><b>Roster &amp; Stats:</b> add your players (or click <i>Load demo team</i> to explore). Enter season stats, import a CSV, or record stats live in the tracker.</li>
+          <li><b>Coach ratings (1–10):</b> rate each skill. The ratings fill gaps where you don't have many stats yet, such as a new player or a skill they rarely get to use.</li>
+          <li><b>Lineup Builder:</b> pick your system (5-1, 6-2 or 4-2) and click <i>Build best lineup</i>. You can change any spot, or lock a player to a position.</li>
+          <li><b>Rotations:</b> see all 6 rotations for when we serve, serve receive and defense. Drag players to fine-tune; the overlap checker warns you if a formation is illegal.</li>
+        </ol>
+        <p class="muted">Everything is saved in this browser (localStorage). Use <i>Backup</i> on the Roster tab to save a file you can share with other coaches or load on another device.</p>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <h2>How player ratings work</h2>
+          <p>Each player gets a 0–100 score for six skills. Each score combines two things:</p>
+          <ul>
+            <li><b>Stat score:</b> the player's stat, placed within a typical range for your competition level. You can change these ranges on the Lineup tab.</li>
+            <li><b>Coach rating:</b> your 1–10 rating × 10.</li>
+          </ul>
+          <p>The more attempts a player has, the more their stats count. The stats' share is <code>n ÷ (n + k)</code>: k = 40 attacks, 30 passes, 30 serves, or 12 sets for setting, blocking and digging. So a player with 40 attack attempts is weighted 50/50 between stats and your rating.</p>
+          <table class="data compact">
+            <thead><tr><th>Skill</th><th>Stats used</th></tr></thead>
+            <tbody>
+              <tr><td>Attacking</td><td>Hitting % <code>(K − E) ÷ TA</code> (65%) + kills per set (35%)</td></tr>
+              <tr><td>Passing</td><td>Pass rating average on the 0–3 scale</td></tr>
+              <tr><td>Serving</td><td>Serve-in % (60%) + ace % (40%)</td></tr>
+              <tr><td>Setting</td><td>Assists per set</td></tr>
+              <tr><td>Blocking</td><td>Blocks per set (solo + ½ assist)</td></tr>
+              <tr><td>Defense</td><td>Digs per set</td></tr>
+              <tr><td>Height</td><td>Compared with the rest of your roster</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h2>Position fit weights</h2>
+          <p>Each position score is a weighted mix of skills. A player also gets +5 at positions they list as preferred.</p>
+          <div id="weights-table"></div>
+          <p class="muted">The optimizer uses the Hungarian algorithm. It tries every way to fill the spots and picks the one with the highest total fit, so one player's best spot is never filled at the expense of a better team.</p>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <h2>Systems</h2>
+          <ul>
+            <li><b>5-1:</b> one setter for all six rotations. The order is <i>S, OH1, MB1, OPP, OH2, MB2</i>, so the opposite lines up across from the setter. There are three front-row hitters when the setter is in the back row.</li>
+            <li><b>6-2:</b> two setter/opposites line up across from each other. The back-row one sets and the front-row one hits, so you always have three attackers.</li>
+            <li><b>4-2:</b> the front-row setter sets, so you always have two front-row hitters. It's simple and dependable for younger teams.</li>
+          </ul>
+          <p><b>Libero:</b> replaces the middle blockers in the back row. On a rotation where a middle serves, they serve and then the libero comes back in after the rally. Under most high school and college rules, the libero can instead serve in one rotation.</p>
+        </div>
+        <div class="card">
+          <h2>Overlap rules (serve receive)</h2>
+          <p>When the ball is served, each player must be in the right place compared with their neighbors:</p>
+          <ul>
+            <li><b>Front to back:</b> 4 must be closer to the net than 5, 3 closer than 6, and 2 closer than 1.</li>
+            <li><b>Side to side:</b> in the front row, 4 is left of 3, which is left of 2. In the back row, 5 is left of 6, which is left of 1.</li>
+            <li>Players only need to be in order with these neighbors. For example, 4 and 6 have no rule between them.</li>
+            <li>Once the ball is served, everyone can move to their specialty position. This is called <b>switching</b>.</li>
+          </ul>
+          <p class="muted">The builder starts with three passers (both outsides and the libero) and hides the setter, then adjusts everyone until the formation is legal. Players with a red ring are breaking the overlap rule.</p>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <h2>Defense</h2>
+          <ul>
+            <li><b>Base:</b> while the other team sets, front-row players wait at the net in their lanes, and back-row players wait around 6–7 m off the net.</li>
+            <li><b>Perimeter:</b> the two blockers close the block. The off-blocker drops to the 3 m line for tips and sharp angles. The back row stays deep on the edges: one on the line, one deep middle, one cross-court.</li>
+            <li><b>Rotational:</b> the line digger moves up behind the block to take tips. The middle-back rotates over to cover the deep line, and the cross-court digger moves toward the middle.</li>
+          </ul>
+          <p class="muted">"Their outside" hits from their left side, which is <i>our right</i>. Their right side hits down <i>our left</i>.</p>
+        </div>
+        <div class="card">
+          <h2>Online resources</h2>
+          <ul class="links">
+            <li><a href="https://usavolleyball.org/" target="_blank" rel="noopener">USA Volleyball</a>: coaching education, drills and the official indoor rules</li>
+            <li><a href="https://www.avca.org/" target="_blank" rel="noopener">AVCA (American Volleyball Coaches Association)</a>: coaching articles, webinars and stat standards</li>
+            <li><a href="https://www.theartofcoachingvolleyball.com/" target="_blank" rel="noopener">The Art of Coaching Volleyball</a>: videos on systems, serve receive and defense</li>
+            <li><a href="https://www.nfhs.org/" target="_blank" rel="noopener">NFHS</a>: high school rules, including the libero and substitution rules</li>
+            <li><a href="https://www.ncaa.com/stats/volleyball-women/d1" target="_blank" rel="noopener">NCAA volleyball stats</a>: benchmarks for hitting %, assists, digs and blocks per set</li>
+            <li><a href="https://www.maxpreps.com/" target="_blank" rel="noopener">MaxPreps</a> / <a href="https://www.hudl.com/" target="_blank" rel="noopener">Hudl</a>: export your season stats to CSV, then import them on the Roster tab</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="player-dialog">
+    <form method="dialog" id="player-form"></form>
+  </dialog>
+
+  <input type="file" id="file-csv" accept=".csv,text/csv" hidden>
+  <input type="file" id="file-json" accept=".json,application/json" hidden>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <footer class="no-print">Volleyball Lineup Lab · runs fully in your browser — no account, no server.</footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/scoring.js"></script>
+  <script src="js/optimizer.js"></script>
+  <script src="js/rotations.js"></script>
+  <script src="js/court.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
